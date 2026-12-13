@@ -1,0 +1,620 @@
+{
+  "version": 1,
+  "fonts": {
+    "amgdt___.ttf": {
+      "enabled": true,
+      "source_kind": "cad",
+      "mappings": [
+        {
+          "char": "$",
+          "codepoint": "U+0024",
+          "class": "non_gdt"
+        },
+        {
+          "char": "@",
+          "codepoint": "U+0040",
+          "class": "non_gdt"
+        },
+        {
+          "char": "^",
+          "codepoint": "U+005E",
+          "class": "profile_line"
+        },
+        {
+          "char": "_",
+          "codepoint": "U+005F",
+          "class": "straightness"
+        },
+        {
+          "char": "a",
+          "codepoint": "U+0061",
+          "class": "angularity"
+        },
+        {
+          "char": "b",
+          "codepoint": "U+0062",
+          "class": "perpendicularity"
+        },
+        {
+          "char": "c",
+          "codepoint": "U+0063",
+          "class": "flatness"
+        },
+        {
+          "char": "d",
+          "codepoint": "U+0064",
+          "class": "profile_surface"
+        },
+        {
+          "char": "e",
+          "codepoint": "U+0065",
+          "class": "circularity"
+        },
+        {
+          "char": "f",
+          "codepoint": "U+0066",
+          "class": "parallelism"
+        },
+        {
+          "char": "g",
+          "codepoint": "U+0067",
+          "class": "cylindricity"
+        },
+        {
+          "char": "h",
+          "codepoint": "U+0068",
+          "class": "circular_runout"
+        },
+        {
+          "char": "i",
+          "codepoint": "U+0069",
+          "class": "symmetry"
+        },
+        {
+          "char": "j",
+          "codepoint": "U+006A",
+          "class": "position"
+        },
+        {
+          "char": "k",
+          "codepoint": "U+006B",
+          "class": "profile_line"
+        },
+        {
+          "char": "l",
+          "codepoint": "U+006C",
+          "class": "non_gdt"
+        },
+        {
+          "char": "m",
+          "codepoint": "U+006D",
+          "class": "non_gdt"
+        },
+        {
+          "char": "n",
+          "codepoint": "U+006E",
+          "class": "non_gdt"
+        },
+        {
+          "char": "o",
+          "codepoint": "U+006F",
+          "class": "non_gdt"
+        },
+        {
+          "char": "p",
+          "codepoint": "U+0070",
+          "class": "non_gdt"
+        },
+        {
+          "char": "q",
+          "codepoint": "U+0071",
+          "class": "non_gdt"
+        },
+        {
+          "char": "r",
+          "codepoint": "U+0072",
+          "class": "concentricity"
+        },
+        {
+          "char": "t",
+          "codepoint": "U+0074",
+          "class": "total_runout"
+        },
+        {
+          "char": "u",
+          "codepoint": "U+0075",
+          "class": "straightness"
+        },
+        {
+          "char": "{",
+          "codepoint": "U+007B",
+          "class": "non_gdt"
+        },
+        {
+          "char": "}",
+          "codepoint": "U+007D",
+          "class": "non_gdt"
+        }
+      ],
+      "font_path": "C:\\WINDOWS\\Fonts\\AMGDT___.ttf"
+    },
+    "arial.ttf": {
+      "enabled": true,
+      "source_kind": "unicode",
+      "mappings": [
+        {
+          "char": "○",
+          "codepoint": "U+25CB",
+          "class": "circularity"
+        }
+      ],
+      "font_path": "C:\\WINDOWS\\Fonts\\arial.ttf"
+    },
+    "arialuni.ttf": {
+      "enabled": true,
+      "source_kind": "unicode",
+      "mappings": [
+        {
+          "char": "↗",
+          "codepoint": "U+2197",
+          "class": "circular_runout"
+        },
+        {
+          "char": "∠",
+          "codepoint": "U+2220",
+          "class": "angularity"
+        },
+        {
+          "char": "∥",
+          "codepoint": "U+2225",
+          "class": "parallelism"
+        },
+        {
+          "char": "⊥",
+          "codepoint": "U+22A5",
+          "class": "perpendicularity"
+        },
+        {
+          "char": "⌒",
+          "codepoint": "U+2312",
+          "class": "profile_line"
+        },
+        {
+          "char": "⌓",
+          "codepoint": "U+2313",
+          "class": "profile_surface"
+        },
+        {
+          "char": "⌖",
+          "codepoint": "U+2316",
+          "class": "position"
+        },
+        {
+          "char": "⌭",
+          "codepoint": "U+232D",
+          "class": "cylindricity"
+        },
+        {
+          "char": "⌯",
+          "codepoint": "U+232F",
+          "class": "symmetry"
+        },
+        {
+          "char": "⌰",
+          "codepoint": "U+2330",
+          "class": "total_runout"
+        },
+        {
+          "char": "○",
+          "codepoint": "U+25CB",
+          "class": "circularity"
+        },
+        {
+          "char": "◎",
+          "codepoint": "U+25CE",
+          "class": "concentricity"
+        }
+      ],
+      "font_path": "C:\\WINDOWS\\Fonts\\ARIALUNI.ttf"
+    },
+    "cambria.ttc": {
+      "enabled": true,
+      "source_kind": "unicode",
+      "mappings": [
+        {
+          "char": "↗",
+          "codepoint": "U+2197",
+          "class": "circular_runout"
+        },
+        {
+          "char": "∠",
+          "codepoint": "U+2220",
+          "class": "angularity"
+        },
+        {
+          "char": "∥",
+          "codepoint": "U+2225",
+          "class": "parallelism"
+        },
+        {
+          "char": "⊥",
+          "codepoint": "U+22A5",
+          "class": "perpendicularity"
+        },
+        {
+          "char": "⌒",
+          "codepoint": "U+2312",
+          "class": "profile_line"
+        },
+        {
+          "char": "⌓",
+          "codepoint": "U+2313",
+          "class": "profile_surface"
+        },
+        {
+          "char": "⌖",
+          "codepoint": "U+2316",
+          "class": "position"
+        },
+        {
+          "char": "⌰",
+          "codepoint": "U+2330",
+          "class": "total_runout"
+        },
+        {
+          "char": "○",
+          "codepoint": "U+25CB",
+          "class": "circularity"
+        },
+        {
+          "char": "◎",
+          "codepoint": "U+25CE",
+          "class": "concentricity"
+        }
+      ],
+      "font_path": "C:\\WINDOWS\\Fonts\\cambria.ttc"
+    },
+    "gdt_____.ttf": {
+      "enabled": true,
+      "source_kind": "cad",
+      "mappings": [
+        {
+          "char": "a",
+          "codepoint": "U+0061",
+          "class": "angularity"
+        },
+        {
+          "char": "b",
+          "codepoint": "U+0062",
+          "class": "perpendicularity"
+        },
+        {
+          "char": "c",
+          "codepoint": "U+0063",
+          "class": "flatness"
+        },
+        {
+          "char": "d",
+          "codepoint": "U+0064",
+          "class": "profile_surface"
+        },
+        {
+          "char": "e",
+          "codepoint": "U+0065",
+          "class": "circularity"
+        },
+        {
+          "char": "f",
+          "codepoint": "U+0066",
+          "class": "parallelism"
+        },
+        {
+          "char": "g",
+          "codepoint": "U+0067",
+          "class": "cylindricity"
+        },
+        {
+          "char": "h",
+          "codepoint": "U+0068",
+          "class": "circular_runout"
+        },
+        {
+          "char": "i",
+          "codepoint": "U+0069",
+          "class": "symmetry"
+        },
+        {
+          "char": "j",
+          "codepoint": "U+006A",
+          "class": "position"
+        },
+        {
+          "char": "k",
+          "codepoint": "U+006B",
+          "class": "profile_line"
+        },
+        {
+          "char": "l",
+          "codepoint": "U+006C",
+          "class": "non_gdt"
+        },
+        {
+          "char": "m",
+          "codepoint": "U+006D",
+          "class": "non_gdt"
+        },
+        {
+          "char": "n",
+          "codepoint": "U+006E",
+          "class": "non_gdt"
+        },
+        {
+          "char": "o",
+          "codepoint": "U+006F",
+          "class": "non_gdt"
+        },
+        {
+          "char": "p",
+          "codepoint": "U+0070",
+          "class": "non_gdt"
+        },
+        {
+          "char": "q",
+          "codepoint": "U+0071",
+          "class": "non_gdt"
+        },
+        {
+          "char": "r",
+          "codepoint": "U+0072",
+          "class": "concentricity"
+        },
+        {
+          "char": "s",
+          "codepoint": "U+0073",
+          "class": "non_gdt"
+        },
+        {
+          "char": "t",
+          "codepoint": "U+0074",
+          "class": "total_runout"
+        },
+        {
+          "char": "u",
+          "codepoint": "U+0075",
+          "class": "straightness"
+        }
+      ],
+      "font_path": "C:\\WINDOWS\\Fonts\\gdt_____.ttf"
+    },
+    "isocp___.ttf": {
+      "enabled": true,
+      "source_kind": "unicode",
+      "mappings": [
+        {
+          "char": "∠",
+          "codepoint": "U+2220",
+          "class": "angularity"
+        }
+      ],
+      "font_path": "C:\\WINDOWS\\Fonts\\isocp___.ttf"
+    },
+    "isocpeur.ttf": {
+      "enabled": true,
+      "source_kind": "unicode",
+      "mappings": [
+        {
+          "char": "∠",
+          "codepoint": "U+2220",
+          "class": "angularity"
+        }
+      ],
+      "font_path": "C:\\WINDOWS\\Fonts\\isocpeur.ttf"
+    },
+    "segoeui.ttf": {
+      "enabled": true,
+      "source_kind": "unicode",
+      "mappings": [
+        {
+          "char": "↗",
+          "codepoint": "U+2197",
+          "class": "circular_runout"
+        },
+        {
+          "char": "○",
+          "codepoint": "U+25CB",
+          "class": "circularity"
+        }
+      ],
+      "font_path": "C:\\WINDOWS\\Fonts\\segoeui.ttf"
+    },
+    "seguisym.ttf": {
+      "enabled": true,
+      "source_kind": "unicode",
+      "mappings": [
+        {
+          "char": "↗",
+          "codepoint": "U+2197",
+          "class": "circular_runout"
+        },
+        {
+          "char": "∠",
+          "codepoint": "U+2220",
+          "class": "angularity"
+        },
+        {
+          "char": "∥",
+          "codepoint": "U+2225",
+          "class": "parallelism"
+        },
+        {
+          "char": "⊥",
+          "codepoint": "U+22A5",
+          "class": "perpendicularity"
+        },
+        {
+          "char": "⌒",
+          "codepoint": "U+2312",
+          "class": "profile_line"
+        },
+        {
+          "char": "⌓",
+          "codepoint": "U+2313",
+          "class": "profile_surface"
+        },
+        {
+          "char": "⌖",
+          "codepoint": "U+2316",
+          "class": "position"
+        },
+        {
+          "char": "⌭",
+          "codepoint": "U+232D",
+          "class": "cylindricity"
+        },
+        {
+          "char": "⌯",
+          "codepoint": "U+232F",
+          "class": "symmetry"
+        },
+        {
+          "char": "⌰",
+          "codepoint": "U+2330",
+          "class": "total_runout"
+        },
+        {
+          "char": "⏤",
+          "codepoint": "U+23E4",
+          "class": "straightness"
+        },
+        {
+          "char": "⏥",
+          "codepoint": "U+23E5",
+          "class": "flatness"
+        },
+        {
+          "char": "○",
+          "codepoint": "U+25CB",
+          "class": "circularity"
+        },
+        {
+          "char": "◎",
+          "codepoint": "U+25CE",
+          "class": "concentricity"
+        }
+      ],
+      "font_path": "C:\\WINDOWS\\Fonts\\seguisym.ttf"
+    },
+    "swgdt.ttf": {
+      "enabled": true,
+      "source_kind": "cad",
+      "mappings": [
+        {
+          "char": "a",
+          "codepoint": "U+0061",
+          "class": "angularity"
+        },
+        {
+          "char": "b",
+          "codepoint": "U+0062",
+          "class": "perpendicularity"
+        },
+        {
+          "char": "c",
+          "codepoint": "U+0063",
+          "class": "flatness"
+        },
+        {
+          "char": "d",
+          "codepoint": "U+0064",
+          "class": "profile_surface"
+        },
+        {
+          "char": "e",
+          "codepoint": "U+0065",
+          "class": "circularity"
+        },
+        {
+          "char": "f",
+          "codepoint": "U+0066",
+          "class": "parallelism"
+        },
+        {
+          "char": "g",
+          "codepoint": "U+0067",
+          "class": "cylindricity"
+        },
+        {
+          "char": "h",
+          "codepoint": "U+0068",
+          "class": "circular_runout"
+        },
+        {
+          "char": "i",
+          "codepoint": "U+0069",
+          "class": "symmetry"
+        },
+        {
+          "char": "j",
+          "codepoint": "U+006A",
+          "class": "position"
+        },
+        {
+          "char": "k",
+          "codepoint": "U+006B",
+          "class": "profile_line"
+        },
+        {
+          "char": "l",
+          "codepoint": "U+006C",
+          "class": "non_gdt"
+        },
+        {
+          "char": "m",
+          "codepoint": "U+006D",
+          "class": "non_gdt"
+        },
+        {
+          "char": "n",
+          "codepoint": "U+006E",
+          "class": "non_gdt"
+        },
+        {
+          "char": "o",
+          "codepoint": "U+006F",
+          "class": "non_gdt"
+        },
+        {
+          "char": "p",
+          "codepoint": "U+0070",
+          "class": "non_gdt"
+        },
+        {
+          "char": "q",
+          "codepoint": "U+0071",
+          "class": "non_gdt"
+        },
+        {
+          "char": "r",
+          "codepoint": "U+0072",
+          "class": "concentricity"
+        },
+        {
+          "char": "s",
+          "codepoint": "U+0073",
+          "class": "non_gdt"
+        },
+        {
+          "char": "t",
+          "codepoint": "U+0074",
+          "class": "total_runout"
+        },
+        {
+          "char": "u",
+          "codepoint": "U+0075",
+          "class": "straightness"
+        }
+      ],
+      "font_path": "C:\\WINDOWS\\Fonts\\SWGDT.ttf"
+    }
+  }
+}

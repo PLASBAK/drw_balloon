@@ -9,6 +9,7 @@ __pycache__/
 # Distribution / packaging
 .Python
 build/
+release/
 develop-eggs/
 dist/
 downloads/
@@ -153,6 +154,7 @@ activemq-data/
 .env
 .envrc
 .venv
+.venv-release/
 env/
 venv/
 ENV/
