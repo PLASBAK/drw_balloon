@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48" fill="none">
+  <!-- Exact match to create_direction_icon(135, #E51C23, #FFFFFF): empty bottom-left balloon, no text -->
+  <path d="M 4 44 L 4 24 A 20 20 0 1 1 24 44 Z" fill="#E51C23" stroke="rgba(0,0,0,0.24)" stroke-width="0.9" stroke-linejoin="round"/>
+  <circle cx="24" cy="24" r="16.1" fill="#FFFFFF"/>
+</svg>
