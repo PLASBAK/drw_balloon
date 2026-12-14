@@ -148,13 +148,41 @@ def build_release(
     # 2. Write clean default settings.ini (no personal recent_files)
     (bundle_dir / "settings.ini").write_text(DEFAULT_SETTINGS_INI, encoding="utf-8")
 
-    # 3. Pre-create fresh locales/*.json from DEFAULT_LOCALES
+    # 3. Rebuild built-in locales/*.json fresh from DEFAULT_LOCALES in locales.py,
+    #    then add any extra community translations (e.g. tr.json) from repo locales/
     locales_dir = bundle_dir / "locales"
     locales_dir.mkdir(parents=True, exist_ok=True)
     default_locales = _load_default_locales(repo_root)
+    default_keys_low = {k.lower() for k in default_locales}
+    builtin_locales: list[str] = []
+    extra_locales: list[str] = []
+
     for lang_code, catalog in default_locales.items():
         out_json = locales_dir / f"{lang_code}.json"
-        out_json.write_text(json.dumps(catalog, ensure_ascii=False, indent=2), encoding="utf-8")
+        out_json.write_text(json.dumps(catalog, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        builtin_locales.append(out_json.name)
+
+    seen_extra: set[str] = set()
+    for folder_name in ("locales", "locale"):
+        repo_locales_dir = repo_root / folder_name
+        if not repo_locales_dir.is_dir():
+            continue
+        for src_json in sorted(repo_locales_dir.glob("*.json")):
+            stem_low = src_json.stem.lower()
+            if stem_low in default_keys_low or stem_low in seen_extra:
+                continue
+            try:
+                parsed = json.loads(src_json.read_text(encoding="utf-8"))
+                if not isinstance(parsed, dict):
+                    print(f"Warning: Skipping {src_json} (top-level JSON value is not an object).")
+                    continue
+            except Exception as exc:
+                print(f"Warning: Skipping invalid locale JSON {src_json}: {exc}")
+                continue
+            dest_name = f"{stem_low}.json"
+            shutil.copy2(src_json, locales_dir / dest_name)
+            seen_extra.add(stem_low)
+            extra_locales.append(dest_name)
 
     # 4. Pack release ZIP ready for GitHub Releases
     safe_ver = version.strip().replace(" ", "_")
@@ -172,6 +200,8 @@ def build_release(
     exe_mb = dist_exe.stat().st_size / (1024 * 1024)
     zip_mb = zip_path.stat().st_size / (1024 * 1024)
     print(f"\nSingle EXE size       : {exe_mb:.1f} MB ({dist_exe})")
+    print(f"Built-in locales      : {', '.join(sorted(builtin_locales))}")
+    print(f"Extra repo locales    : {', '.join(sorted(extra_locales)) if extra_locales else '(none found in locales/)'}")
     print(f"Release bundle folder : {bundle_dir}")
     print(f"Release archive ready : {zip_path} ({zip_mb:.1f} MB)")
     return zip_path
