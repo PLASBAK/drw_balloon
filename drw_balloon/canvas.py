@@ -4,8 +4,8 @@ from PySide6.QtCore import QPoint, QPointF, QRectF, QTimer, Qt, Signal
 from PySide6.QtGui import QBrush, QColor, QPainter
 from PySide6.QtWidgets import QApplication, QGraphicsScene, QGraphicsView
 
-from config import SUPPORTED_DROP_EXTS
-from items import CropOverlayItem, GhostPreviewItem, MarkerItem
+from .config import SUPPORTED_DROP_EXTS
+from .items import CropOverlayItem, GhostPreviewItem, MarkerItem
 
 
 class CanvasView(QGraphicsView):

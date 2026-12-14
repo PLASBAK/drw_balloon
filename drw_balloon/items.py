@@ -5,12 +5,12 @@ from PySide6.QtCore import QPointF, QRect, QRectF, Qt
 from PySide6.QtGui import QBrush, QColor, QFont, QFontMetricsF, QImage, QPainter, QPainterPath, QPen, QPixmap
 from PySide6.QtWidgets import QGraphicsItem, QStyleOptionGraphicsItem
 
-from dimension_detector import (
+from .dimension_detector import (
     DetectedDimension,
     compose_specification,
     extract_gdt_tolerance_value,
 )
-from geometry import build_marker_geometry, paint_marker
+from .geometry import build_marker_geometry, paint_marker
 
 
 class MarkerItem(QGraphicsItem):

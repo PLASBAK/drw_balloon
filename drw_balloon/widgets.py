@@ -1,5 +1,5 @@
-from PySide6.QtCore import Qt, Signal
-from PySide6.QtGui import QBrush, QColor, QFont, QPalette
+from PySide6.QtCore import QEvent, Qt, QUrl, Signal
+from PySide6.QtGui import QBrush, QColor, QDesktopServices, QFont, QIcon, QPalette
 from PySide6.QtWidgets import (
     QAbstractItemView,
     QCheckBox,
@@ -7,6 +7,7 @@ from PySide6.QtWidgets import (
     QDialog,
     QDialogButtonBox,
     QFormLayout,
+    QFrame,
     QHBoxLayout,
     QHeaderView,
     QLabel,
@@ -21,9 +22,9 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from config import natural_sort_key
-from dimension_detector import spec_needs_symbol_font, spec_to_shortcodes
-from locales import LocaleManager
+from .config import APP_LICENSE, APP_NAME, APP_REPO_URL, APP_VERSION, natural_sort_key
+from .dimension_detector import spec_needs_symbol_font, spec_to_shortcodes
+from .locales import LocaleManager
 
 DIMENSION_KINDS = ("dimension", "gdt", "thread", "surface", "chamfer", "manual")
 
@@ -242,6 +243,8 @@ class DimensionsTableWidget(QWidget):
         COL_TOL_UP: "dim_tol_upper",
         COL_TOL_LO: "dim_tol_lower",
     }
+    _DEFAULT_COL_WIDTHS: tuple[int, ...] = (54, 140, 54, 50, 50)
+    _MIN_COL_WIDTHS: tuple[int, ...] = (42, 84, 42, 40, 40)
 
     markersSelected = Signal(list)  # list[MarkerItem]
     markerFieldEdited = Signal(object, str, str)  # (MarkerItem, field_name, new_value)
@@ -253,6 +256,9 @@ class DimensionsTableWidget(QWidget):
     def __init__(self, parent=None):
         super().__init__(parent)
         self._updating = False
+        self._adjusting_columns = False
+        total_def = float(sum(self._DEFAULT_COL_WIDTHS))
+        self._col_weights: list[float] = [w / total_def for w in self._DEFAULT_COL_WIDTHS]
         self._row_markers: list = []
         self._loc: LocaleManager | None = None
 
@@ -318,19 +324,11 @@ class DimensionsTableWidget(QWidget):
         hdr = self.table.horizontalHeader()
         hdr.setStretchLastSection(False)
         hdr.setMinimumSectionSize(32)
-        for col in (
-            self.COL_BALLOON,
-            self.COL_SPEC,
-            self.COL_NOMINAL,
-            self.COL_TOL_UP,
-            self.COL_TOL_LO,
-        ):
+        for col, width in enumerate(self._DEFAULT_COL_WIDTHS):
             hdr.setSectionResizeMode(col, QHeaderView.ResizeMode.Interactive)
-        self.table.setColumnWidth(self.COL_BALLOON, 54)
-        self.table.setColumnWidth(self.COL_SPEC, 140)
-        self.table.setColumnWidth(self.COL_NOMINAL, 54)
-        self.table.setColumnWidth(self.COL_TOL_UP, 50)
-        self.table.setColumnWidth(self.COL_TOL_LO, 50)
+            self.table.setColumnWidth(col, width)
+        hdr.sectionResized.connect(self._on_header_section_resized)
+        self.table.viewport().installEventFilter(self)
 
         layout.addWidget(self.table, stretch=1)
         self._root_layout.addWidget(left_pane, stretch=1)
@@ -346,6 +344,67 @@ class DimensionsTableWidget(QWidget):
         self.btn_remove.clicked.connect(self._on_remove_clicked)
         self.btn_export.clicked.connect(self.exportRequested.emit)
         self.btn_shortcodes.clicked.connect(self._toggle_shortcodes_panel)
+
+    def showEvent(self, event):
+        super().showEvent(event)
+        self._fit_columns_to_viewport()
+
+    def eventFilter(self, obj, event):
+        if obj is self.table.viewport() and event.type() == QEvent.Type.Resize:
+            self._fit_columns_to_viewport()
+        return super().eventFilter(obj, event)
+
+    def _on_header_section_resized(self, logical_index: int, old_size: int, new_size: int):
+        if self._adjusting_columns:
+            return
+        widths = [max(1, self.table.columnWidth(c)) for c in range(len(self._DEFAULT_COL_WIDTHS))]
+        total = float(sum(widths))
+        if total > 0.0:
+            self._col_weights = [w / total for w in widths]
+
+    def _fit_columns_to_viewport(self):
+        avail = self.table.viewport().width()
+        if avail <= 0 or self._adjusting_columns:
+            return
+        self._adjusting_columns = True
+        try:
+            mins = list(self._MIN_COL_WIDTHS)
+            min_total = sum(mins)
+            if avail <= min_total:
+                scale = avail / float(min_total)
+                widths = [max(24, int(round(m * scale))) for m in mins]
+            else:
+                widths = [
+                    max(mins[i], int(round(avail * self._col_weights[i])))
+                    for i in range(len(mins))
+                ]
+                diff = sum(widths) - avail
+                if diff > 0:
+                    for idx in (
+                        self.COL_SPEC,
+                        self.COL_BALLOON,
+                        self.COL_NOMINAL,
+                        self.COL_TOL_UP,
+                        self.COL_TOL_LO,
+                    ):
+                        if diff <= 0:
+                            break
+                        reducible = widths[idx] - mins[idx]
+                        if reducible > 0:
+                            take = min(reducible, diff)
+                            widths[idx] -= take
+                            diff -= take
+                elif diff < 0:
+                    widths[self.COL_SPEC] += -diff
+
+            drift = avail - sum(widths)
+            if drift != 0:
+                widths[self.COL_SPEC] = max(24, widths[self.COL_SPEC] + drift)
+
+            for col, width in enumerate(widths):
+                self.table.setColumnWidth(col, width)
+        finally:
+            self._adjusting_columns = False
 
     def _build_shortcodes_panel(self) -> QWidget:
         panel = QWidget()
@@ -586,3 +645,83 @@ class DimensionsTableWidget(QWidget):
         sel = self.selected_markers()
         if sel:
             self.deleteRequested.emit(sel)
+
+
+class AboutDialog(QDialog):
+    """Dialog 'O aplikaci' s verzí, popisem, licencí a odkazem na GitHub repozitář."""
+
+    def __init__(self, loc: LocaleManager, icon: QIcon, parent=None):
+        super().__init__(parent)
+        self.setWindowTitle(loc.tr("about.title"))
+        self.setModal(True)
+        self.setMinimumWidth(430)
+
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(20, 18, 20, 16)
+        layout.setSpacing(12)
+
+        header = QHBoxLayout()
+        header.setSpacing(14)
+
+        icon_label = QLabel()
+        icon_label.setPixmap(icon.pixmap(56, 56))
+        icon_label.setAlignment(Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignHCenter)
+        header.addWidget(icon_label)
+
+        title_col = QVBoxLayout()
+        title_col.setSpacing(2)
+
+        lbl_name = QLabel(APP_NAME)
+        name_font = QFont(lbl_name.font())
+        name_font.setPointSize(max(13, name_font.pointSize() + 4))
+        name_font.setBold(True)
+        lbl_name.setFont(name_font)
+        title_col.addWidget(lbl_name)
+
+        lbl_ver = QLabel(loc.tr("about.version", version=APP_VERSION))
+        lbl_ver.setEnabled(False)
+        title_col.addWidget(lbl_ver)
+        title_col.addStretch()
+
+        header.addLayout(title_col, stretch=1)
+        layout.addLayout(header)
+
+        lbl_desc = QLabel(loc.tr("about.description"))
+        lbl_desc.setWordWrap(True)
+        layout.addWidget(lbl_desc)
+
+        sep = QFrame()
+        sep.setFrameShape(QFrame.Shape.HLine)
+        sep.setFrameShadow(QFrame.Shadow.Sunken)
+        layout.addWidget(sep)
+
+        info_form = QFormLayout()
+        info_form.setContentsMargins(0, 0, 0, 0)
+        info_form.setHorizontalSpacing(12)
+        info_form.setVerticalSpacing(6)
+
+        lbl_repo = QLabel(f'<a href="{APP_REPO_URL}">{APP_REPO_URL}</a>')
+        lbl_repo.setOpenExternalLinks(True)
+        lbl_repo.setTextInteractionFlags(Qt.TextInteractionFlag.TextBrowserInteraction)
+        info_form.addRow(loc.tr("about.repository"), lbl_repo)
+
+        lbl_lic = QLabel(APP_LICENSE)
+        lbl_lic.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+        info_form.addRow(loc.tr("about.license"), lbl_lic)
+
+        layout.addLayout(info_form)
+
+        btn_row = QHBoxLayout()
+        btn_row.setSpacing(8)
+
+        btn_github = QPushButton(loc.tr("about.btn_open_repo"))
+        btn_github.clicked.connect(lambda: QDesktopServices.openUrl(QUrl(APP_REPO_URL)))
+        btn_row.addWidget(btn_github)
+        btn_row.addStretch()
+
+        buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Close)
+        buttons.rejected.connect(self.accept)
+        buttons.accepted.connect(self.accept)
+        btn_row.addWidget(buttons)
+
+        layout.addLayout(btn_row)

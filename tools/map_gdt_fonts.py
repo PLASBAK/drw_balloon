@@ -3,9 +3,9 @@ Standalone PySide6 utility for visually mapping GD&T glyphs across Unicode and C
 saving gdt_font_map.json, generating 20x25 sample sheets, and running CNN training.
 
 Usage:
-    python map_gdt_fonts.py
-    python map_gdt_fonts.py --no-download-fonts
-    python map_gdt_fonts.py --font-map path/to/gdt_font_map.json
+    python tools/map_gdt_fonts.py
+    python tools/map_gdt_fonts.py --no-download-fonts
+    python tools/map_gdt_fonts.py --font-map path/to/gdt_font_map.json
 """
 
 from __future__ import annotations
@@ -782,7 +782,8 @@ class GdtFontMapperWindow(QMainWindow):
         # Non-blocking QProcess runner state
         self._process: QProcess | None = None
         self._runner_mode: str = "idle"  # "idle" | "sample_sheet" | "training"
-        self._runner_output_dir: Path = _SCRIPT_DIR / "gdt_samples"
+        self._sample_output_dir: Path = _SCRIPT_DIR / "gdt_samples"
+        self._runner_output_dir: Path = self._sample_output_dir
         self._runner_saw_no_torch: bool = False
 
         self._build_ui()
@@ -1392,7 +1393,7 @@ class GdtFontMapperWindow(QMainWindow):
             QMessageBox.information(self, "Job Already Running", "Wait for or stop the current job first.")
             return
         dlg = SampleSheetOptionsDialog(
-            default_out_dir=self._runner_output_dir,
+            default_out_dir=self._sample_output_dir,
             default_paper=self._paper_view,
             default_no_download=not self.allow_download,
             parent=self,
@@ -1403,6 +1404,7 @@ class GdtFontMapperWindow(QMainWindow):
             return
 
         opts = dlg.get_options()
+        self._sample_output_dir = opts["out_dir"]
         self._runner_output_dir = opts["out_dir"]
         train_script = _SCRIPT_DIR / "train_gdt_cnn.py"
         if not train_script.is_file():
@@ -1451,7 +1453,8 @@ class GdtFontMapperWindow(QMainWindow):
         if not self.allow_download:
             args.append("--no-download-fonts")
 
-        self._start_process(mode="training", args=args, output_dir=_SCRIPT_DIR)
+        assets_dir = _SCRIPT_DIR.parent / "assets"
+        self._start_process(mode="training", args=args, output_dir=assets_dir)
 
     def _start_process(self, mode: str, args: list[str], output_dir: Path):
         self._runner_mode = mode

@@ -1,25 +1,32 @@
 """
-Build a lean, portable Windows single-EXE release of DRW Ballooning:
+Build a lean, portable Windows release of DRW Ballooning (defaults to --onedir):
 
   release/DRW_Ballooning/
-    ├── DRW_Ballooning.exe   (single self-contained exe with app_icon.ico & all libs/models)
+    ├── DRW_Ballooning.exe   (fast-startup launcher with app_icon.ico)
+    ├── _internal/           (Python, PySide6, ONNX Runtime, RapidOCR, assets/gdt_classifier.onnx)
     ├── settings.ini         (clean default settings, no personal paths)
     └── locales/
         ├── cs.json
         ├── en.json
-        └── de.json
+        ├── de.json
+        └── tr.json
 
-  release/DRW_Ballooning_<version>_win64.zip   (ready to upload to GitHub Releases)
+  release/DRW_Ballooning_<version>_win64.zip            (default --onedir portable archive)
+  release/DRW_Ballooning_<version>_win64_onefile.zip    (when --onefile is passed)
 
 Recommended usage (builds inside a clean minimal .venv-release so heavy dev
-packages like PyTorch/CUDA/SciPy can NEVER bloat the executable):
+packages like PyTorch/CUDA/SciPy can NEVER bloat the release):
 
-    python build_release.py --clean-venv --version v1.1.0-beta.1
+    python packaging/build_release.py --clean-venv --version v1.1.0-beta.3
+
+Or build a single-file EXE instead:
+
+    python packaging/build_release.py --clean-venv --onefile --version v1.1.0-beta.3
 
 Or build using your current Python environment:
 
     pip install pyinstaller
-    python build_release.py --version v1.1.0-beta.1
+    python packaging/build_release.py --version v1.1.0-beta.3
 """
 
 from __future__ import annotations
@@ -27,6 +34,7 @@ from __future__ import annotations
 import argparse
 import ast
 import json
+import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -63,8 +71,8 @@ MINIMAL_BUILD_DEPS = [
 
 
 def _load_default_locales(repo_root: Path) -> dict[str, dict]:
-    """Read DEFAULT_LOCALES from locales.py without requiring a running Qt app."""
-    locales_src = (repo_root / "locales.py").read_text(encoding="utf-8")
+    """Read DEFAULT_LOCALES from drw_balloon/locales.py without requiring a running Qt app."""
+    locales_src = (repo_root / "drw_balloon" / "locales.py").read_text(encoding="utf-8")
     tree = ast.parse(locales_src)
     for node in tree.body:
         if isinstance(node, ast.Assign):
@@ -74,7 +82,7 @@ def _load_default_locales(repo_root: Path) -> dict[str, dict]:
         elif isinstance(node, ast.AnnAssign):
             if isinstance(node.target, ast.Name) and node.target.id == "DEFAULT_LOCALES" and node.value is not None:
                 return ast.literal_eval(node.value)
-    raise RuntimeError("Could not find DEFAULT_LOCALES in locales.py")
+    raise RuntimeError("Could not find DEFAULT_LOCALES in drw_balloon/locales.py")
 
 
 def _ensure_clean_venv(repo_root: Path, recreate: bool = False) -> Path:
@@ -111,13 +119,16 @@ def _ensure_clean_venv(repo_root: Path, recreate: bool = False) -> Path:
 
 def build_release(
     version: str,
+    onefile: bool = False,
     skip_pyinstaller: bool = False,
     clean_venv: bool = False,
     recreate_venv: bool = False,
 ) -> Path:
-    repo_root = Path(__file__).resolve().parent
-    spec_path = repo_root / "DRW_Ballooning.spec"
-    dist_exe = repo_root / "dist" / "DRW_Ballooning.exe"
+    repo_root = Path(__file__).resolve().parent.parent
+    spec_path = Path(__file__).resolve().parent / "DRW_Ballooning.spec"
+    build_mode = "onefile" if onefile else "onedir"
+    dist_dir = repo_root / "dist" / "DRW_Ballooning"
+    dist_exe = (repo_root / "dist" / "DRW_Ballooning.exe") if onefile else (dist_dir / "DRW_Ballooning.exe")
 
     if not skip_pyinstaller:
         if not spec_path.is_file():
@@ -127,23 +138,35 @@ def build_release(
             if (clean_venv or recreate_venv)
             else Path(sys.executable)
         )
+        env = os.environ.copy()
+        env["DRW_BUILD_MODE"] = build_mode
         cmd = [str(build_python), "-m", "PyInstaller", "--clean", "--noconfirm", str(spec_path)]
-        print("Running:", " ".join(cmd))
-        subprocess.run(cmd, cwd=str(repo_root), check=True)
+        print(f"Running ({build_mode}):", " ".join(cmd))
+        subprocess.run(cmd, cwd=str(repo_root), env=env, check=True)
 
-    if not dist_exe.is_file():
-        raise FileNotFoundError(
-            f"Expected single executable at {dist_exe}. Make sure PyInstaller finished cleanly."
-        )
+    if onefile:
+        if not dist_exe.is_file():
+            raise FileNotFoundError(
+                f"Expected single executable at {dist_exe}. Make sure PyInstaller finished cleanly."
+            )
+    else:
+        if not dist_dir.is_dir() or not dist_exe.is_file():
+            raise FileNotFoundError(
+                f"Expected onedir output at {dist_dir} (containing DRW_Ballooning.exe). "
+                "Make sure PyInstaller finished cleanly."
+            )
 
     release_root = repo_root / "release"
-    bundle_dir = release_root / "DRW_Ballooning"
+    bundle_dir = release_root / ("DRW_Ballooning_onefile" if onefile else "DRW_Ballooning")
     if bundle_dir.exists():
         shutil.rmtree(bundle_dir)
-    bundle_dir.mkdir(parents=True, exist_ok=True)
 
-    # 1. Copy the single self-contained executable
-    shutil.copy2(dist_exe, bundle_dir / "DRW_Ballooning.exe")
+    # 1. Copy the built application (portable folder by default, or single EXE)
+    if onefile:
+        bundle_dir.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(dist_exe, bundle_dir / "DRW_Ballooning.exe")
+    else:
+        shutil.copytree(dist_dir, bundle_dir)
 
     # 2. Write clean default settings.ini (no personal recent_files)
     (bundle_dir / "settings.ini").write_text(DEFAULT_SETTINGS_INI, encoding="utf-8")
@@ -184,9 +207,10 @@ def build_release(
             seen_extra.add(stem_low)
             extra_locales.append(dest_name)
 
-    # 4. Pack release ZIP ready for GitHub Releases
+    # 4. Pack release ZIP ready for GitHub Releases (top-level folder inside ZIP is always DRW_Ballooning/)
     safe_ver = version.strip().replace(" ", "_")
-    zip_name = f"DRW_Ballooning_{safe_ver}_win64.zip" if safe_ver else "DRW_Ballooning_win64.zip"
+    suffix = "win64_onefile" if onefile else "win64"
+    zip_name = f"DRW_Ballooning_{safe_ver}_{suffix}.zip" if safe_ver else f"DRW_Ballooning_{suffix}.zip"
     zip_path = release_root / zip_name
     if zip_path.exists():
         zip_path.unlink()
@@ -194,25 +218,32 @@ def build_release(
     with zipfile.ZipFile(zip_path, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=9) as zf:
         for file_path in sorted(bundle_dir.rglob("*")):
             if file_path.is_file():
-                arcname = file_path.relative_to(release_root).as_posix()
-                zf.write(file_path, arcname)
+                rel = file_path.relative_to(bundle_dir).as_posix()
+                zf.write(file_path, f"DRW_Ballooning/{rel}")
 
     exe_mb = dist_exe.stat().st_size / (1024 * 1024)
+    bundle_mb = sum(p.stat().st_size for p in bundle_dir.rglob("*") if p.is_file()) / (1024 * 1024)
     zip_mb = zip_path.stat().st_size / (1024 * 1024)
-    print(f"\nSingle EXE size       : {exe_mb:.1f} MB ({dist_exe})")
+    print(f"\nBuild mode            : {build_mode}")
+    print(f"Executable size       : {exe_mb:.1f} MB ({dist_exe})")
+    print(f"Bundle total size     : {bundle_mb:.1f} MB ({bundle_dir})")
     print(f"Built-in locales      : {', '.join(sorted(builtin_locales))}")
     print(f"Extra repo locales    : {', '.join(sorted(extra_locales)) if extra_locales else '(none found in locales/)'}")
-    print(f"Release bundle folder : {bundle_dir}")
     print(f"Release archive ready : {zip_path} ({zip_mb:.1f} MB)")
     return zip_path
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Build DRW Ballooning single-exe portable release.")
+    parser = argparse.ArgumentParser(description="Build DRW Ballooning portable Windows release.")
     parser.add_argument(
         "--version",
-        default="v1.1.0-beta.1",
-        help="Version suffix for the output zip filename (e.g. v1.1.0-beta.1 or v1.1.0).",
+        default="v1.1.0-beta.3",
+        help="Version suffix for the output zip filename (e.g. v1.1.0-beta.3 or v1.1.0).",
+    )
+    parser.add_argument(
+        "--onefile",
+        action="store_true",
+        help="Build a single-file EXE instead of the default portable --onedir folder.",
     )
     parser.add_argument(
         "--clean-venv",
@@ -227,11 +258,12 @@ def main():
     parser.add_argument(
         "--skip-pyinstaller",
         action="store_true",
-        help="Reuse existing dist/DRW_Ballooning.exe and only regenerate locales, settings.ini, and zip.",
+        help="Reuse existing dist/ output and only regenerate locales, settings.ini, and zip.",
     )
     args = parser.parse_args()
     build_release(
         args.version,
+        onefile=args.onefile,
         skip_pyinstaller=args.skip_pyinstaller,
         clean_venv=args.clean_venv,
         recreate_venv=args.recreate_venv,

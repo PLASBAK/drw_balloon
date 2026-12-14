@@ -8,6 +8,8 @@ from typing import Any
 import numpy as np
 import pypdfium2 as pdfium
 
+from .config import get_app_dir, get_assets_dir
+
 try:
     from rapidocr_onnxruntime import RapidOCR as _RapidOCR
 except Exception:
@@ -90,11 +92,18 @@ def _get_gdt_session():
         return None
     candidates: list[Path] = []
     if getattr(sys, "frozen", False):
-        candidates.append(Path(sys.executable).resolve().parent / "gdt_classifier.onnx")
+        exe_dir = Path(sys.executable).resolve().parent
+        candidates.append(exe_dir / "assets" / "gdt_classifier.onnx")
+        candidates.append(exe_dir / "gdt_classifier.onnx")
         meipass = getattr(sys, "_MEIPASS", None)
         if meipass:
-            candidates.append(Path(meipass) / "gdt_classifier.onnx")
-    candidates.append(Path(__file__).resolve().parent / "gdt_classifier.onnx")
+            meipass_dir = Path(meipass)
+            candidates.append(meipass_dir / "assets" / "gdt_classifier.onnx")
+            candidates.append(meipass_dir / "gdt_classifier.onnx")
+    else:
+        candidates.append(get_assets_dir() / "gdt_classifier.onnx")
+        candidates.append(get_app_dir() / "gdt_classifier.onnx")
+        candidates.append(Path(__file__).resolve().parent / "gdt_classifier.onnx")
     model_path = next((p for p in candidates if p.is_file()), None)
     if model_path is None:
         return None

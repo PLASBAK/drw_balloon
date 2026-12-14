@@ -12,9 +12,9 @@ from PySide6.QtCore import QBuffer, QByteArray, QIODevice, QMarginsF, QRect, QRe
 from PySide6.QtGui import QImage, QPageSize, QPainter, QPdfWriter, QPixmap
 from PySide6.QtWidgets import QDialog, QGraphicsItem, QGraphicsScene, QWidget
 
-from dimension_detector import spec_to_shortcodes
-from locales import LocaleManager
-from widgets import PageImportDialog
+from .dimension_detector import spec_to_shortcodes
+from .locales import LocaleManager
+from .widgets import PageImportDialog
 
 
 def render_pdf_page(

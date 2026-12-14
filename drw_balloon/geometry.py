@@ -421,3 +421,176 @@ def create_table_list_icon() -> QIcon:
 
     painter.end()
     return QIcon(pm)
+
+
+def create_toolbar_icon(kind: str) -> QIcon:
+    """Vygeneruje moderní vektorovou ikonu pro hlavní lištu (new, open, save, export, undo, redo)."""
+    logical = 24
+    dpr = 2.0
+    pm = QPixmap(int(logical * dpr), int(logical * dpr))
+    pm.setDevicePixelRatio(dpr)
+    pm.fill(Qt.GlobalColor.transparent)
+
+    painter = QPainter(pm)
+    painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
+
+    outline = QPen(
+        QColor("#1E1E1E"),
+        1.3,
+        Qt.PenStyle.SolidLine,
+        Qt.PenCapStyle.RoundCap,
+        Qt.PenJoinStyle.RoundJoin,
+    )
+
+    if kind == "new":
+        page = QPolygonF([
+            QPointF(4.5, 2.5),
+            QPointF(13.8, 2.5),
+            QPointF(18.2, 6.9),
+            QPointF(18.2, 20.5),
+            QPointF(4.5, 20.5),
+        ])
+        painter.setPen(outline)
+        painter.setBrush(QBrush(QColor("#FFFFFF")))
+        painter.drawPolygon(page)
+
+        fold = QPolygonF([
+            QPointF(13.8, 2.5),
+            QPointF(13.8, 6.9),
+            QPointF(18.2, 6.9),
+        ])
+        painter.setPen(QPen(QColor("#1E1E1E"), 1.0, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin))
+        painter.setBrush(QBrush(QColor("#D0E6FA")))
+        painter.drawPolygon(fold)
+
+        painter.setPen(QPen(QColor("#94A3B8"), 1.1, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap))
+        painter.drawLine(QLineF(7.3, 10.5, 13.2, 10.5))
+        painter.drawLine(QLineF(7.3, 13.5, 11.6, 13.5))
+
+        painter.setPen(QPen(QColor("#1E1E1E"), 1.0))
+        painter.setBrush(QBrush(QColor("#16A34A")))
+        painter.drawEllipse(QPointF(17.2, 17.2), 4.4, 4.4)
+        painter.setPen(QPen(QColor("#FFFFFF"), 1.6, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap))
+        painter.drawLine(QLineF(17.2, 15.0, 17.2, 19.4))
+        painter.drawLine(QLineF(15.0, 17.2, 19.4, 17.2))
+
+    elif kind == "open":
+        back = QPainterPath()
+        back.moveTo(3.0, 6.2)
+        back.quadTo(3.0, 4.8, 4.4, 4.8)
+        back.lineTo(9.2, 4.8)
+        back.lineTo(11.0, 6.8)
+        back.lineTo(19.0, 6.8)
+        back.quadTo(20.2, 6.8, 20.2, 8.0)
+        back.lineTo(20.2, 18.8)
+        back.quadTo(20.2, 19.6, 19.4, 19.6)
+        back.lineTo(3.8, 19.6)
+        back.quadTo(3.0, 19.6, 3.0, 18.8)
+        back.closeSubpath()
+        painter.setPen(outline)
+        painter.setBrush(QBrush(QColor("#5BA4E6")))
+        painter.drawPath(back)
+
+        # Bílý výkres vykukující ze složky
+        painter.setPen(QPen(QColor("#1E1E1E"), 1.0))
+        painter.setBrush(QBrush(QColor("#FFFFFF")))
+        painter.drawRoundedRect(QRectF(5.6, 8.0, 12.2, 6.0), 1.0, 1.0)
+
+        flap = QPolygonF([
+            QPointF(3.2, 19.5),
+            QPointF(5.2, 11.2),
+            QPointF(21.4, 11.2),
+            QPointF(19.4, 19.5),
+        ])
+        painter.setPen(outline)
+        painter.setBrush(QBrush(QColor("#D0E6FA")))
+        painter.drawPolygon(flap)
+
+    elif kind == "save":
+        body = QPolygonF([
+            QPointF(3.5, 3.5),
+            QPointF(16.6, 3.5),
+            QPointF(20.5, 7.4),
+            QPointF(20.5, 20.5),
+            QPointF(3.5, 20.5),
+        ])
+        painter.setPen(outline)
+        painter.setBrush(QBrush(QColor("#0078D7")))
+        painter.drawPolygon(body)
+
+        painter.setPen(QPen(QColor("#1E1E1E"), 1.0))
+        painter.setBrush(QBrush(QColor("#EBF4FC")))
+        painter.drawRect(QRectF(7.0, 3.6, 8.2, 5.5))
+        painter.setPen(Qt.PenStyle.NoPen)
+        painter.setBrush(QBrush(QColor("#005A9E")))
+        painter.drawRect(QRectF(12.2, 4.8, 1.8, 3.2))
+
+        painter.setPen(QPen(QColor("#1E1E1E"), 1.0))
+        painter.setBrush(QBrush(QColor("#FFFFFF")))
+        painter.drawRoundedRect(QRectF(6.2, 12.0, 11.6, 8.4), 1.0, 1.0)
+        painter.setPen(QPen(QColor("#94A3B8"), 1.1, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap))
+        painter.drawLine(QLineF(8.2, 14.9, 15.8, 14.9))
+        painter.drawLine(QLineF(8.2, 17.5, 14.2, 17.5))
+
+    elif kind == "export":
+        # Podkladový rámeček dokumentu
+        box = QRectF(3.5, 5.8, 14.6, 14.6)
+        painter.setPen(Qt.PenStyle.NoPen)
+        painter.setBrush(QBrush(QColor("#EBF4FC")))
+        painter.drawRoundedRect(box, 2.0, 2.0)
+
+        # Otevřený obrys (vpravo nahoře přerušený pro výstupní šipku)
+        frame = QPainterPath()
+        frame.moveTo(12.4, 5.8)
+        frame.lineTo(5.3, 5.8)
+        frame.quadTo(3.5, 5.8, 3.5, 7.6)
+        frame.lineTo(3.5, 18.6)
+        frame.quadTo(3.5, 20.4, 5.3, 20.4)
+        frame.lineTo(16.3, 20.4)
+        frame.quadTo(18.1, 20.4, 18.1, 18.6)
+        frame.lineTo(18.1, 11.6)
+        painter.setPen(QPen(QColor("#1E1E1E"), 1.45, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin))
+        painter.setBrush(Qt.BrushStyle.NoBrush)
+        painter.drawPath(frame)
+
+        # Drobná červená značka v levém dolním rohu výkresu
+        painter.setPen(QPen(QColor("#1E1E1E"), 0.8))
+        painter.setBrush(QBrush(QColor("#E51C23")))
+        painter.drawEllipse(QPointF(7.6, 16.4), 2.1, 2.1)
+
+        # Šipka směřující ven doprava nahoru
+        arrow_pen = QPen(
+            QColor("#0078D7"),
+            2.1,
+            Qt.PenStyle.SolidLine,
+            Qt.PenCapStyle.RoundCap,
+            Qt.PenJoinStyle.RoundJoin,
+        )
+        painter.setPen(arrow_pen)
+        painter.drawLine(QLineF(10.8, 13.2, 20.2, 3.8))
+        painter.drawPolyline(QPolygonF([
+            QPointF(14.5, 3.8),
+            QPointF(20.2, 3.8),
+            QPointF(20.2, 9.5),
+        ]))
+
+    elif kind in ("undo", "redo"):
+        if kind == "redo":
+            painter.translate(float(logical), 0.0)
+            painter.scale(-1.0, 1.0)
+
+        arrow = QPainterPath()
+        arrow.moveTo(3.0, 9.6)
+        arrow.lineTo(9.8, 4.0)
+        arrow.lineTo(9.8, 7.3)
+        arrow.cubicTo(17.6, 7.3, 21.2, 12.2, 17.5, 19.4)
+        arrow.cubicTo(17.6, 14.1, 14.8, 11.5, 9.8, 11.5)
+        arrow.lineTo(9.8, 14.8)
+        arrow.closeSubpath()
+
+        painter.setPen(QPen(QColor("#1E1E1E"), 1.15, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin))
+        painter.setBrush(QBrush(QColor("#3898EC")))
+        painter.drawPath(arrow)
+
+    painter.end()
+    return QIcon(pm)

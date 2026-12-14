@@ -32,6 +32,7 @@ MANIFEST
 #   before PyInstaller builds the exe, so as to inject date/other infos into it.
 *.manifest
 *.spec
+!packaging/DRW_Ballooning.spec
 
 # Installer logs
 pip-log.txt
@@ -223,3 +224,9 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# DRW Ballooning local state & tool artifacts
+*.pyc
+settings.ini
+tools/fonts/
+tools/gdt_samples/

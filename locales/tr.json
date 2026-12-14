@@ -225,5 +225,14 @@
   "msg.warn.no_dims_export": "Dışa aktarılacak yerleştirilmiş balon bulunmuyor.",
   "status.dims_exported": "Ölçü listesi dışa aktarıldı ({count} öğe): {path}",
   "err.export_dims.title": "Ölçüleri Dışa Aktarma Hatası",
-  "err.export_dims.msg": "Ölçü listesi dışa aktarılamadı:\n{err}"
+  "err.export_dims.msg": "Ölçü listesi dışa aktarılamadı:\n{err}",
+  "menu.help": "&Yardım",
+  "act.repo_link": "GitHub Deposu...",
+  "act.about": "DRW Ballooning Hakkında...",
+  "about.title": "DRW Ballooning Hakkında",
+  "about.version": "Sürüm {version}",
+  "about.description": "Canlı ölçü / GD&T algılama, senkronize kontrol tablosu ve PDF, PNG, XLSX, CSV dışa aktarma özellikli teknik resim (PDF ve görsel) balonlama editörü.",
+  "about.repository": "Depo:",
+  "about.license": "Lisans:",
+  "about.btn_open_repo": "GitHub'ı Aç"
 }

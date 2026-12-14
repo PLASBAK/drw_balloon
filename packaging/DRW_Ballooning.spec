@@ -1,23 +1,33 @@
 # -*- mode: python ; coding: utf-8 -*-
 """
-Lean PyInstaller single-file (--onefile) build specification for DRW Ballooning.
+Lean PyInstaller build specification for DRW Ballooning (defaults to --onedir).
 
 Packs ONLY the required runtime libraries (Python, PySide6 Core/Gui/Widgets,
 pypdfium2, Pillow, NumPy, RapidOCR + its ONNX models, CPU onnxruntime,
-gdt_classifier.onnx, and app_icon.ico) into a single portable DRW_Ballooning.exe
-while aggressively excluding training/ML/CUDA/Qt bloat.
+assets/gdt_classifier.onnx, and assets/app_icon.ico) while aggressively
+excluding training/ML/CUDA/Qt bloat.
 
-For the smallest possible EXE (~60-90 MB instead of 1+ GB), run:
-    python build_release.py --clean-venv --version v1.1.0-beta.1
+Build mode is controlled by the DRW_BUILD_MODE environment variable:
+  - "onedir" (default): fast startup, no %TEMP% DLL extraction (corporate-friendly)
+  - "onefile": single self-contained DRW_Ballooning.exe
+
+Recommended usage:
+    python packaging/build_release.py --clean-venv --version v1.1.0-beta.3
+    python packaging/build_release.py --clean-venv --onefile --version v1.1.0-beta.3
 """
 
+import os
 from pathlib import Path
 from PyInstaller.utils.hooks import (
     collect_data_files,
     collect_dynamic_libs,
 )
 
-ROOT = Path(SPECPATH).resolve()
+ROOT = Path(SPECPATH).resolve().parent
+BUILD_MODE = os.environ.get("DRW_BUILD_MODE", "onedir").strip().lower()
+if BUILD_MODE not in ("onedir", "onefile"):
+    raise ValueError(f"Unsupported DRW_BUILD_MODE={BUILD_MODE!r}; expected 'onedir' or 'onefile'.")
+print(f"[DRW_Ballooning.spec] Build mode: {BUILD_MODE}")
 
 datas = []
 binaries = []
@@ -31,9 +41,11 @@ hiddenimports = [
 ]
 
 # 1. Custom GD&T symbol CNN model
-gdt_model = ROOT / "gdt_classifier.onnx"
+gdt_model = ROOT / "assets" / "gdt_classifier.onnx"
+if not gdt_model.is_file():
+    gdt_model = ROOT / "gdt_classifier.onnx"
 if gdt_model.is_file():
-    datas.append((str(gdt_model), "."))
+    datas.append((str(gdt_model), "assets"))
 
 # 2. RapidOCR data files ONLY (config.yaml + bundled PP-OCR .onnx models)
 #    Avoid collect_all() so optional GPU/training packages are never pulled in.
@@ -58,7 +70,7 @@ except Exception:
     pass
 
 a = Analysis(
-    ["drw_balloon.py"],
+    [str(ROOT / "drw_balloon.py")],
     pathex=[str(ROOT)],
     binaries=binaries,
     datas=datas,
@@ -242,27 +254,59 @@ for _sz, _dest in _sized[:15]:
 
 pyz = PYZ(a.pure)
 
-icon_path = ROOT / "app_icon.ico"
+icon_path = ROOT / "assets" / "app_icon.ico"
+if not icon_path.is_file():
+    icon_path = ROOT / "app_icon.ico"
 
-# Single-file executable (all binaries & datas packed directly into EXE)
-exe = EXE(
-    pyz,
-    a.scripts,
-    a.binaries,
-    a.datas,
-    [],
-    name="DRW_Ballooning",
-    debug=False,
-    bootloader_ignore_signals=False,
-    strip=False,
-    upx=False,  # Keep UPX disabled to avoid onnxruntime/PySide6 DLL issues & AV false positives
-    upx_exclude=[],
-    runtime_tmpdir=None,
-    console=False,
-    disable_windowed_traceback=False,
-    argv_emulation=False,
-    target_arch=None,
-    codesign_identity=None,
-    entitlements_file=None,
-    icon=[str(icon_path)] if icon_path.is_file() else None,
-)
+if BUILD_MODE == "onefile":
+    # Single-file executable (all binaries & datas packed directly into EXE)
+    exe = EXE(
+        pyz,
+        a.scripts,
+        a.binaries,
+        a.datas,
+        [],
+        name="DRW_Ballooning",
+        debug=False,
+        bootloader_ignore_signals=False,
+        strip=False,
+        upx=False,  # Keep UPX disabled to avoid onnxruntime/PySide6 DLL issues & AV false positives
+        upx_exclude=[],
+        runtime_tmpdir=None,
+        console=False,
+        disable_windowed_traceback=False,
+        argv_emulation=False,
+        target_arch=None,
+        codesign_identity=None,
+        entitlements_file=None,
+        icon=[str(icon_path)] if icon_path.is_file() else None,
+    )
+else:
+    # Default: portable folder (--onedir) — fast startup, no %TEMP% DLL extraction
+    exe = EXE(
+        pyz,
+        a.scripts,
+        [],
+        exclude_binaries=True,
+        name="DRW_Ballooning",
+        debug=False,
+        bootloader_ignore_signals=False,
+        strip=False,
+        upx=False,
+        console=False,
+        disable_windowed_traceback=False,
+        argv_emulation=False,
+        target_arch=None,
+        codesign_identity=None,
+        entitlements_file=None,
+        icon=[str(icon_path)] if icon_path.is_file() else None,
+    )
+    coll = COLLECT(
+        exe,
+        a.binaries,
+        a.datas,
+        strip=False,
+        upx=False,
+        upx_exclude=[],
+        name="DRW_Ballooning",
+    )

@@ -81,6 +81,7 @@ git clone https://github.com/zazagiki/drw_balloon.git
 cd drw_balloon
 pip install -r requirements.txt
 python drw_balloon.py
+# or: python -m drw_balloon
 ```
 
 **Supported inputs:** `.pdf`, `.png`, `.tif` / `.tiff`, `.jpg` / `.jpeg`, `.bmp`, clipboard images, and `.bproj` project files (drag-and-drop supported).
@@ -111,3 +112,33 @@ Both **XLSX** and **CSV** exports include 13 columns in balloon order:
 - **GD&T rows** export `Nom = 0`, `Tol+ = tolerance value`, and an empty `Tol-`.
 - **XLSX** formats `Specification` with `Segoe UI Symbol` and tints custom free-text rows in soft yellow.
 - **CSV** transcribes symbols to portable ASCII short codes (`POS`, `FLAT`, `PERP`, `DIA`, `PM`, `DEG`, `RA`, etc.) while keeping custom notes verbatim.
+
+---
+
+## Development Tools & Packaging
+
+### GD&T Font Mapping & Model Training (`tools/`)
+
+```bash
+# Visually map GD&T glyphs across fonts (updates tools/gdt_font_map.json)
+python tools/map_gdt_fonts.py
+
+# Generate synthetic sample sheets into tools/gdt_samples/
+python tools/train_gdt_cnn.py --sample-sheet
+
+# Train and export the GD&T classifier to assets/gdt_classifier.onnx (requires PyTorch)
+python tools/train_gdt_cnn.py
+```
+
+### Portable Windows Release (`packaging/`)
+
+```bash
+# Build a portable --onedir folder release inside an isolated .venv-release (default, corporate-friendly)
+python packaging/build_release.py --clean-venv --version v1.1.0-beta.3
+
+# Or build a single-file EXE instead
+python packaging/build_release.py --clean-venv --onefile --version v1.1.0-beta.3
+
+# Or invoke PyInstaller directly with the spec file (defaults to --onedir)
+pyinstaller --clean --noconfirm packaging/DRW_Ballooning.spec
+```
