@@ -1,4 +1,6 @@
-from PySide6.QtCore import QEvent, Qt, QUrl, Signal
+import html
+
+from PySide6.QtCore import QEvent, QThread, Qt, QUrl, Signal
 from PySide6.QtGui import QBrush, QColor, QDesktopServices, QFont, QIcon, QPalette
 from PySide6.QtWidgets import (
     QAbstractItemView,
@@ -22,7 +24,15 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from .config import APP_LICENSE, APP_NAME, APP_REPO_URL, APP_VERSION, natural_sort_key
+from .config import (
+    APP_LICENSE,
+    APP_NAME,
+    APP_RELEASES_URL,
+    APP_REPO_URL,
+    APP_VERSION,
+    check_latest_release,
+    natural_sort_key,
+)
 from .dimension_detector import spec_needs_symbol_font, spec_to_shortcodes
 from .locales import LocaleManager
 
@@ -647,14 +657,26 @@ class DimensionsTableWidget(QWidget):
             self.deleteRequested.emit(sel)
 
 
+class UpdateCheckWorker(QThread):
+    """Kontrola nové verze na GitHub Releases v pozadí bez blokování UI."""
+
+    finishedCheck = Signal(dict)
+
+    def run(self):
+        self.finishedCheck.emit(check_latest_release())
+
+
 class AboutDialog(QDialog):
-    """Dialog 'O aplikaci' s verzí, popisem, licencí a odkazem na GitHub repozitář."""
+    """Dialog 'O aplikaci' s verzí, popisem, licencí, kontrolou aktualizací a odkazem na GitHub."""
 
     def __init__(self, loc: LocaleManager, icon: QIcon, parent=None):
         super().__init__(parent)
+        self._loc = loc
+        self._update_worker: UpdateCheckWorker | None = None
+
         self.setWindowTitle(loc.tr("about.title"))
         self.setModal(True)
-        self.setMinimumWidth(430)
+        self.setMinimumWidth(450)
 
         layout = QVBoxLayout(self)
         layout.setContentsMargins(20, 18, 20, 16)
@@ -711,12 +733,24 @@ class AboutDialog(QDialog):
 
         layout.addLayout(info_form)
 
+        self.lbl_update_status = QLabel("")
+        self.lbl_update_status.setWordWrap(True)
+        self.lbl_update_status.setOpenExternalLinks(True)
+        self.lbl_update_status.setTextInteractionFlags(Qt.TextInteractionFlag.TextBrowserInteraction)
+        self.lbl_update_status.setVisible(False)
+        layout.addWidget(self.lbl_update_status)
+
         btn_row = QHBoxLayout()
         btn_row.setSpacing(8)
 
         btn_github = QPushButton(loc.tr("about.btn_open_repo"))
         btn_github.clicked.connect(lambda: QDesktopServices.openUrl(QUrl(APP_REPO_URL)))
         btn_row.addWidget(btn_github)
+
+        self.btn_check_updates = QPushButton(loc.tr("about.btn_check_updates"))
+        self.btn_check_updates.clicked.connect(self._start_update_check)
+        btn_row.addWidget(self.btn_check_updates)
+
         btn_row.addStretch()
 
         buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Close)
@@ -725,3 +759,47 @@ class AboutDialog(QDialog):
         btn_row.addWidget(buttons)
 
         layout.addLayout(btn_row)
+
+    def _start_update_check(self):
+        if self._update_worker is not None and self._update_worker.isRunning():
+            return
+        self.btn_check_updates.setEnabled(False)
+        self.lbl_update_status.setVisible(True)
+        self.lbl_update_status.setText(self._loc.tr("update.checking"))
+
+        worker = UpdateCheckWorker(self)
+        worker.finishedCheck.connect(self._on_update_result)
+        worker.finished.connect(worker.deleteLater)
+        self._update_worker = worker
+        worker.start()
+
+    def _on_update_result(self, result: dict):
+        self._update_worker = None
+        self.btn_check_updates.setEnabled(True)
+        status = result.get("status")
+        if status == "update":
+            latest = html.escape(str(result.get("latest", "")))
+            current = html.escape(str(result.get("current", "")))
+            url = html.escape(str(result.get("url") or APP_RELEASES_URL), quote=True)
+            msg = html.escape(self._loc.tr("update.available", latest=latest, current=current))
+            link_label = html.escape(self._loc.tr("update.open_release"))
+            self.lbl_update_status.setText(f'{msg} <a href="{url}">{link_label}</a>')
+        elif status == "up_to_date":
+            current = str(result.get("current", ""))
+            self.lbl_update_status.setText(self._loc.tr("update.up_to_date", current=current))
+        else:
+            err = str(result.get("error", "Unknown error"))
+            self.lbl_update_status.setText(self._loc.tr("update.error_inline", err=err))
+
+    def done(self, result: int):
+        worker = self._update_worker
+        if worker is not None and worker.isRunning():
+            try:
+                worker.finishedCheck.disconnect(self._on_update_result)
+            except Exception:
+                pass
+            # Odpoutáme vlákno od dialogu, aby po zavření doběhlo a bezpečně se uvolnilo
+            worker.setParent(None)
+            worker.finished.connect(worker.deleteLater)
+            self._update_worker = None
+        super().done(result)

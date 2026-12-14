@@ -12,8 +12,8 @@ Build mode is controlled by the DRW_BUILD_MODE environment variable:
   - "onefile": single self-contained DRW_Ballooning.exe
 
 Recommended usage:
-    python packaging/build_release.py --clean-venv --version v1.1.0-beta.3
-    python packaging/build_release.py --clean-venv --onefile --version v1.1.0-beta.3
+    python packaging/build_release.py --clean-venv --version v1.1.0
+    python packaging/build_release.py --clean-venv --onefile --version v1.1.0
 """
 
 import os

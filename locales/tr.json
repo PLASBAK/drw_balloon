@@ -62,7 +62,7 @@
   "tb.zoom_in": "Yakınlaştır +",
   "tb.no_bg": "Arka plan yok",
   "tip.mode_place": "Balonu elle yerleştir (B: Yerleştir / Akıllı mod arasında geçiş) | Ctrl + tıklama: seç ve düzenle",
-  "tip.mode_place_aware": "Ölçü çizgisi ve oku algılayıp ilişkilendirerek akıllı balon yerleştir (B: Yerleştir / Akıllı mod arasında geçiş)",
+  "tip.mode_place_aware": "90° ok konisi içinde canlı yeşil ölçü vurgulamasıyla akıllı balon yerleştir (B: Yerleştir / Akıllı mod geçişi)",
   "tip.mode_select": "Balonları seç ve toplu olarak düzenle (V)",
   "tip.mode_crop": "Teknik resim arka planını kırp (C)",
   "tip.align_left": "Seçili balonların daire merkezlerini sola hizala",
@@ -210,7 +210,7 @@
   "dims.search_placeholder": "Balonları, teknik özellikleri, nominal değerleri ve toleransları filtrele...",
   "dims.btn_remove": "Kaldır",
   "dims.btn_export": "Dışa Aktar...",
-  "dims.summary": "{total} balon ({linked} ilişkilendirilmiş teknik özellik)",
+  "dims.summary": "Balonlar: {total} | Bağlı: {linked}",
   "dims.col_balloon": "Balon No.",
   "dims.col_spec": "Teknik Özellik",
   "dims.col_nominal": "Nominal",
@@ -234,5 +234,14 @@
   "about.description": "Canlı ölçü / GD&T algılama, senkronize kontrol tablosu ve PDF, PNG, XLSX, CSV dışa aktarma özellikli teknik resim (PDF ve görsel) balonlama editörü.",
   "about.repository": "Depo:",
   "about.license": "Lisans:",
-  "about.btn_open_repo": "GitHub'ı Aç"
+  "about.btn_open_repo": "GitHub'ı Aç",
+  "act.check_updates": "Güncellemeleri Denetle...",
+  "about.btn_check_updates": "Güncellemeleri Denetle",
+  "update.title": "Güncelleme Denetimi",
+  "update.checking": "Güncellemeler denetleniyor...",
+  "update.up_to_date": "En güncel sürümü kullanıyorsunuz ({current}).",
+  "update.available": "Yeni bir sürüm mevcut: {latest} (mevcut: {current}).",
+  "update.open_release": "Sürüm Sayfasını Aç",
+  "update.error": "Güncellemeler denetlenemedi:\n{err}",
+  "update.error_inline": "Güncelleme denetimi başarısız: {err}"
 }

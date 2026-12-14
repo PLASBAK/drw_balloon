@@ -17,16 +17,16 @@ Build a lean, portable Windows release of DRW Ballooning (defaults to --onedir):
 Recommended usage (builds inside a clean minimal .venv-release so heavy dev
 packages like PyTorch/CUDA/SciPy can NEVER bloat the release):
 
-    python packaging/build_release.py --clean-venv --version v1.1.0-beta.3
+    python packaging/build_release.py --clean-venv --version v1.1.0
 
 Or build a single-file EXE instead:
 
-    python packaging/build_release.py --clean-venv --onefile --version v1.1.0-beta.3
+    python packaging/build_release.py --clean-venv --onefile --version v1.1.0
 
 Or build using your current Python environment:
 
     pip install pyinstaller
-    python packaging/build_release.py --version v1.1.0-beta.3
+    python packaging/build_release.py --version v1.1.0
 """
 
 from __future__ import annotations
@@ -237,8 +237,8 @@ def main():
     parser = argparse.ArgumentParser(description="Build DRW Ballooning portable Windows release.")
     parser.add_argument(
         "--version",
-        default="v1.1.0-beta.3",
-        help="Version suffix for the output zip filename (e.g. v1.1.0-beta.3 or v1.1.0).",
+        default="v1.1.0",
+        help="Version suffix for the output zip filename (e.g. v1.1.0).",
     )
     parser.add_argument(
         "--onefile",

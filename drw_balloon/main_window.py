@@ -59,6 +59,7 @@ from .commands import (
     TransformBackgroundCommand,
 )
 from .config import (
+    APP_RELEASES_URL,
     APP_REPO_URL,
     MAX_RECENT_FILES,
     SUPPORTED_DROP_EXTS,
@@ -99,7 +100,13 @@ from .project_io import (
     render_scene_to_image,
     save_bproj_archive,
 )
-from .widgets import AboutDialog, ChangeDpiDialog, DimensionsTableWidget, LayerTreeWidget
+from .widgets import (
+    AboutDialog,
+    ChangeDpiDialog,
+    DimensionsTableWidget,
+    LayerTreeWidget,
+    UpdateCheckWorker,
+)
 
 
 class DetectionWorker(QThread):
@@ -176,6 +183,7 @@ class MainWindow(QMainWindow):
         self.settings = get_app_settings()
         self.loc = LocaleManager(self.settings)
         self.current_theme = str(self.settings.value("ui/theme", "system"))
+        self._update_worker: UpdateCheckWorker | None = None
 
         self.undo_stack = QUndoStack(self)
         self.scene = QGraphicsScene(self)
@@ -488,20 +496,21 @@ class MainWindow(QMainWindow):
         self.act_show_all_layers.setText(self.tr("act.show_all_layers"))
         self.act_hide_other_layers.setText(self.tr("act.hide_other_layers"))
 
+        self.act_check_updates.setText(self.tr("act.check_updates"))
         self.act_repo_link.setText(self.tr("act.repo_link"))
         self.act_about.setText(self.tr("act.about"))
 
         # Pravý dock panel
         self.dock.setWindowTitle(self.tr("dock.title"))
         self.dock.toggleViewAction().setText(self.tr("dock.title"))
-        self.grp_text.setTitle(self.tr("dock.grp_text"))
+        self.grp_text.setTitle(self.tr("dock.grp_text").replace("&", "&&"))
         self.lbl_marker_text.setText(self.tr("dock.marker_text"))
         self.auto_num_cb.setText(self.tr("dock.auto_num"))
         self.lbl_next_num.setText(self.tr("dock.next_num"))
         self.lbl_pad.setText(self.tr("dock.pad"))
         self.pad_spin.setToolTip(self.tr("tip.pad"))
 
-        self.grp_style.setTitle(self.tr("dock.grp_style"))
+        self.grp_style.setTitle(self.tr("dock.grp_style").replace("&", "&&"))
         self.lbl_diameter.setText(self.tr("dock.diameter"))
         self.angle_label.setText(self.tr("dock.angle_label"))
         for ang, btn in self.angle_buttons.items():
@@ -512,7 +521,7 @@ class MainWindow(QMainWindow):
         self.btn_fill_color.setText(self.tr("dock.color_fill"))
         self.btn_text_color.setText(self.tr("dock.color_text"))
 
-        self.grp_layers.setTitle(self.tr("dock.grp_layers"))
+        self.grp_layers.setTitle(self.tr("dock.grp_layers").replace("&", "&&"))
         self.layer_tree.setToolTip(self.tr("tip.layer_tree"))
         self.btn_add_layer.setText(self.tr("dock.btn_add_layer"))
         self.btn_del_layer.setText(self.tr("dock.btn_del_layer"))
@@ -760,6 +769,9 @@ class MainWindow(QMainWindow):
         self.act_hide_other_layers.triggered.connect(self.hide_other_layers)
 
         # Nápověda
+        self.act_check_updates = QAction("", self)
+        self.act_check_updates.triggered.connect(self.check_for_updates)
+
         self.act_repo_link = QAction("", self)
         self.act_repo_link.triggered.connect(self.open_repository_url)
 
@@ -856,6 +868,7 @@ class MainWindow(QMainWindow):
         self.menu_layers.addAction(self.act_hide_other_layers)
 
         self.menu_help = menubar.addMenu("")
+        self.menu_help.addAction(self.act_check_updates)
         self.menu_help.addAction(self.act_repo_link)
         self.menu_help.addSeparator()
         self.menu_help.addAction(self.act_about)
@@ -2602,6 +2615,13 @@ class MainWindow(QMainWindow):
         if self._confirm_discard_changes():
             for w in list(self._active_workers):
                 w.wait(400)
+            if self._update_worker is not None and self._update_worker.isRunning():
+                try:
+                    self._update_worker.finishedCheck.disconnect(self._on_update_check_finished)
+                except Exception:
+                    pass
+                self._update_worker.setParent(None)
+                self._update_worker = None
             event.accept()
         else:
             event.ignore()
@@ -3083,6 +3103,55 @@ class MainWindow(QMainWindow):
 
     def open_repository_url(self):
         QDesktopServices.openUrl(QUrl(APP_REPO_URL))
+
+    def check_for_updates(self):
+        if self._update_worker is not None and self._update_worker.isRunning():
+            return
+        self.act_check_updates.setEnabled(False)
+        self.statusBar().showMessage(self.tr("update.checking"))
+        worker = UpdateCheckWorker(self)
+        worker.finishedCheck.connect(self._on_update_check_finished)
+        worker.finished.connect(worker.deleteLater)
+        self._update_worker = worker
+        worker.start()
+
+    def _on_update_check_finished(self, result: dict):
+        self._update_worker = None
+        self.act_check_updates.setEnabled(True)
+        self.statusBar().clearMessage()
+
+        status = result.get("status")
+        if status == "update":
+            latest = str(result.get("latest", ""))
+            current = str(result.get("current", ""))
+            url = str(result.get("url") or APP_RELEASES_URL)
+            box = QMessageBox(self)
+            box.setIcon(QMessageBox.Icon.Information)
+            box.setWindowTitle(self.tr("update.title"))
+            box.setText(self.tr("update.available", latest=latest, current=current))
+            btn_open = box.addButton(self.tr("update.open_release"), QMessageBox.ButtonRole.AcceptRole)
+            box.addButton(QMessageBox.StandardButton.Close)
+            box.exec()
+            if box.clickedButton() is btn_open:
+                QDesktopServices.openUrl(QUrl(url))
+        elif status == "up_to_date":
+            current = str(result.get("current", ""))
+            QMessageBox.information(
+                self,
+                self.tr("update.title"),
+                self.tr("update.up_to_date", current=current),
+            )
+        else:
+            err = str(result.get("error", "Unknown error"))
+            box = QMessageBox(self)
+            box.setIcon(QMessageBox.Icon.Warning)
+            box.setWindowTitle(self.tr("update.title"))
+            box.setText(self.tr("update.error", err=err))
+            btn_open = box.addButton(self.tr("update.open_release"), QMessageBox.ButtonRole.ActionRole)
+            box.addButton(QMessageBox.StandardButton.Close)
+            box.exec()
+            if box.clickedButton() is btn_open:
+                QDesktopServices.openUrl(QUrl(APP_RELEASES_URL))
 
     def show_about_dialog(self):
         icon = QApplication.instance().windowIcon() if QApplication.instance() else create_direction_icon(135, QColor("#E51C23"), QColor("#FFFFFF"))
