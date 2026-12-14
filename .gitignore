@@ -228,5 +228,7 @@ __marimo__/
 # DRW Ballooning local state & tool artifacts
 *.pyc
 settings.ini
+fonts/
+gdt_samples/
 tools/fonts/
 tools/gdt_samples/
