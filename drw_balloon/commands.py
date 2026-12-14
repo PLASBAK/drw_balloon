@@ -3,10 +3,10 @@ from typing import TYPE_CHECKING
 from PySide6.QtCore import QPointF
 from PySide6.QtGui import QUndoCommand
 
-from items import MarkerItem
+from .items import MarkerItem
 
 if TYPE_CHECKING:
-    from main_window import MainWindow
+    from .main_window import MainWindow
 
 
 class AddMarkerCommand(QUndoCommand):

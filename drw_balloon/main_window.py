@@ -3,13 +3,14 @@ import math
 from pathlib import Path
 import uuid
 
-from PySide6.QtCore import QPointF, QRect, QRectF, QSize, QThread, QTimer, Qt, Signal
+from PySide6.QtCore import QPointF, QRect, QRectF, QSize, QThread, QTimer, QUrl, Qt, Signal
 from PySide6.QtGui import (
     QAction,
     QActionGroup,
     QBrush,
     QColor,
     QCursor,
+    QDesktopServices,
     QImage,
     QKeySequence,
     QPalette,
@@ -40,15 +41,14 @@ from PySide6.QtWidgets import (
     QPushButton,
     QSlider,
     QSpinBox,
-    QStyle,
     QToolBar,
     QTreeWidgetItem,
     QVBoxLayout,
     QWidget,
 )
 
-from canvas import CanvasView
-from commands import (
+from .canvas import CanvasView
+from .commands import (
     AddLayerCommand,
     AddMarkerCommand,
     DeleteLayerCommand,
@@ -58,14 +58,15 @@ from commands import (
     RenameLayerCommand,
     TransformBackgroundCommand,
 )
-from config import (
+from .config import (
+    APP_REPO_URL,
     MAX_RECENT_FILES,
     SUPPORTED_DROP_EXTS,
     get_app_settings,
     natural_sort_key,
     step_diameter_preset,
 )
-from dimension_detector import (
+from .dimension_detector import (
     DetectedDimension,
     compose_specification,
     compute_iso_zone,
@@ -76,18 +77,19 @@ from dimension_detector import (
     parse_spec_input,
     update_gdt_spec_tolerance,
 )
-from geometry import (
+from .geometry import (
     create_align_icon,
     create_aware_balloon_icon,
     create_debug_detect_icon,
     create_direction_icon,
     create_mode_icon,
     create_table_list_icon,
+    create_toolbar_icon,
     create_zoom_icon,
 )
-from items import AwareTargetOverlayItem, DebugDetectionsOverlayItem, MarkerItem
-from locales import LocaleManager
-from project_io import (
+from .items import AwareTargetOverlayItem, DebugDetectionsOverlayItem, MarkerItem
+from .locales import LocaleManager
+from .project_io import (
     export_dimensions_csv,
     export_dimensions_xlsx,
     export_scene_to_file,
@@ -97,7 +99,7 @@ from project_io import (
     render_scene_to_image,
     save_bproj_archive,
 )
-from widgets import ChangeDpiDialog, DimensionsTableWidget, LayerTreeWidget
+from .widgets import AboutDialog, ChangeDpiDialog, DimensionsTableWidget, LayerTreeWidget
 
 
 class DetectionWorker(QThread):
@@ -396,6 +398,7 @@ class MainWindow(QMainWindow):
         self.menu_theme.setTitle(self.tr("menu.theme"))
         self.menu_bg.setTitle(self.tr("menu.background"))
         self.menu_layers.setTitle(self.tr("menu.layers"))
+        self.menu_help.setTitle(self.tr("menu.help"))
 
         # Akce - Soubor
         self.act_new_proj.setText(self.tr("act.new_proj"))
@@ -484,6 +487,9 @@ class MainWindow(QMainWindow):
         self.act_new_layer.setText(self.tr("act.new_layer"))
         self.act_show_all_layers.setText(self.tr("act.show_all_layers"))
         self.act_hide_other_layers.setText(self.tr("act.hide_other_layers"))
+
+        self.act_repo_link.setText(self.tr("act.repo_link"))
+        self.act_about.setText(self.tr("act.about"))
 
         # Pravý dock panel
         self.dock.setWindowTitle(self.tr("dock.title"))
@@ -587,14 +593,12 @@ class MainWindow(QMainWindow):
     # --- Akce, menu a lišta ---
 
     def _build_actions(self):
-        style = self.style()
-
         # Soubor
-        self.act_new_proj = QAction(style.standardIcon(QStyle.StandardPixmap.SP_FileIcon), "", self)
+        self.act_new_proj = QAction(create_toolbar_icon("new"), "", self)
         self.act_new_proj.setShortcut(QKeySequence.StandardKey.New)
         self.act_new_proj.triggered.connect(self.new_project)
 
-        self.act_open = QAction(style.standardIcon(QStyle.StandardPixmap.SP_DialogOpenButton), "", self)
+        self.act_open = QAction(create_toolbar_icon("open"), "", self)
         self.act_open.setShortcut(QKeySequence.StandardKey.Open)
         self.act_open.triggered.connect(self.open_source_file)
 
@@ -606,7 +610,7 @@ class MainWindow(QMainWindow):
         self.act_open_proj.setShortcut(QKeySequence("Ctrl+Shift+O"))
         self.act_open_proj.triggered.connect(self.load_project)
 
-        self.act_save_proj = QAction(style.standardIcon(QStyle.StandardPixmap.SP_DialogSaveButton), "", self)
+        self.act_save_proj = QAction(create_toolbar_icon("save"), "", self)
         self.act_save_proj.setShortcut(QKeySequence.StandardKey.Save)
         self.act_save_proj.triggered.connect(lambda: self.save_project(save_as=False))
 
@@ -614,7 +618,7 @@ class MainWindow(QMainWindow):
         self.act_save_proj_as.setShortcut(QKeySequence("Ctrl+Shift+S"))
         self.act_save_proj_as.triggered.connect(lambda: self.save_project(save_as=True))
 
-        self.act_export = QAction(style.standardIcon(QStyle.StandardPixmap.SP_FileDialogDetailedView), "", self)
+        self.act_export = QAction(create_toolbar_icon("export"), "", self)
         self.act_export.setShortcut(QKeySequence("Ctrl+E"))
         self.act_export.triggered.connect(self.export_document)
 
@@ -632,11 +636,11 @@ class MainWindow(QMainWindow):
 
         # Úpravy
         self.act_undo = self.undo_stack.createUndoAction(self, "")
-        self.act_undo.setIcon(style.standardIcon(QStyle.StandardPixmap.SP_ArrowBack))
+        self.act_undo.setIcon(create_toolbar_icon("undo"))
         self.act_undo.setShortcut(QKeySequence.StandardKey.Undo)
 
         self.act_redo = self.undo_stack.createRedoAction(self, "")
-        self.act_redo.setIcon(style.standardIcon(QStyle.StandardPixmap.SP_ArrowForward))
+        self.act_redo.setIcon(create_toolbar_icon("redo"))
         self.act_redo.setShortcut(QKeySequence.StandardKey.Redo)
 
         self.act_select_all = QAction("", self)
@@ -755,6 +759,13 @@ class MainWindow(QMainWindow):
         self.act_hide_other_layers = QAction("", self)
         self.act_hide_other_layers.triggered.connect(self.hide_other_layers)
 
+        # Nápověda
+        self.act_repo_link = QAction("", self)
+        self.act_repo_link.triggered.connect(self.open_repository_url)
+
+        self.act_about = QAction("", self)
+        self.act_about.triggered.connect(self.show_about_dialog)
+
     def _build_menus(self):
         menubar = self.menuBar()
 
@@ -843,6 +854,11 @@ class MainWindow(QMainWindow):
         self.menu_layers.addAction(self.act_new_layer)
         self.menu_layers.addAction(self.act_show_all_layers)
         self.menu_layers.addAction(self.act_hide_other_layers)
+
+        self.menu_help = menubar.addMenu("")
+        self.menu_help.addAction(self.act_repo_link)
+        self.menu_help.addSeparator()
+        self.menu_help.addAction(self.act_about)
 
     def _build_toolbar(self):
         self.toolbar = QToolBar("", self)
@@ -3064,3 +3080,11 @@ class MainWindow(QMainWindow):
             self.statusBar().showMessage(self.tr("status.export_done", path=path))
         except Exception as exc:
             QMessageBox.critical(self, self.tr("err.export.title"), self.tr("err.export.msg", err=exc))
+
+    def open_repository_url(self):
+        QDesktopServices.openUrl(QUrl(APP_REPO_URL))
+
+    def show_about_dialog(self):
+        icon = QApplication.instance().windowIcon() if QApplication.instance() else create_direction_icon(135, QColor("#E51C23"), QColor("#FFFFFF"))
+        dlg = AboutDialog(self.loc, icon, parent=self)
+        dlg.exec()

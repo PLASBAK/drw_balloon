@@ -1139,7 +1139,8 @@ def train_and_export(allow_download_fonts: bool = True, font_map_path: Path | No
 
     _evaluate_confusion(model, val_sets)
 
-    out_file = Path(__file__).resolve().parent / "gdt_classifier.onnx"
+    out_file = Path(__file__).resolve().parent.parent / "assets" / "gdt_classifier.onnx"
+    out_file.parent.mkdir(parents=True, exist_ok=True)
     export_to_onnx(model, out_file)
     print(f"\nNový model uložen: {out_file} ({out_file.stat().st_size / 1024:.1f} KB)")
 
